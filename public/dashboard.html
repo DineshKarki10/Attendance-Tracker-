@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Tracker - Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .sidebar {
+            background: #343a40;
+            min-height: 100vh;
+            color: white;
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 250px;
+            overflow-y: auto;
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,.75);
+            padding: 12px 20px;
+            cursor: pointer;
+        }
+        .sidebar .nav-link:hover {
+            color: white;
+            background-color: rgba(255,255,255,.1);
+        }
+        .sidebar .nav-link.active {
+            color: white;
+            background-color: #0d6efd;
+            border-left: 4px solid #fff;
+        }
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .card {
+            border: none;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .stats-card {
+            text-align: center;
+            padding: 20px;
+        }
+        .stats-card i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        .table-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="p-3 border-bottom">
+            <h5 class="mb-2">📚 Attendance Tracker</h5>
+            <small id="user-name">Loading...</small>
+            <br>
+            <small id="user-role" class="text-muted">Loading...</small>
+        </div>
+        <nav class="nav flex-column">
+            <a class="nav-link active" onclick="showSection('dashboard', this)">
+                <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+            </a>
+            <a class="nav-link" id="courses-link" onclick="showSection('courses', this)">
+                <i class="fas fa-book me-2"></i>Courses
+            </a>
+            <a class="nav-link" id="classes-link" onclick="showSection('classes', this)">
+                <i class="fas fa-chalkboard me-2"></i>Classes
+            </a>
+            <a class="nav-link" id="attendance-link" onclick="showSection('attendance', this)">
+                <i class="fas fa-calendar-check me-2"></i>Attendance
+            </a>
+            <a class="nav-link" id="users-link" onclick="showSection('users', this)">
+                <i class="fas fa-users me-2"></i>Users
+            </a>
+            <hr class="my-2 bg-secondary">
+            <a class="nav-link text-danger" onclick="logout()">
+                <i class="fas fa-sign-out-alt me-2"></i>Logout
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div id="dashboard-section">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2>📊 Dashboard</h2>
+                </div>
+            </div>
+            <div class="row mb-4" id="dashboard-cards">
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card">
+                        <div class="card-body">
+                            <i class="fas fa-users text-primary" id="stat-icon-1"></i>
+                            <h3 id="stat-value-1">0</h3>
+                            <p class="mb-0" id="stat-label-1">Stat 1</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card">
+                        <div class="card-body">
+                            <i class="fas fa-chart-line text-success" id="stat-icon-2"></i>
+                            <h3 id="stat-value-2">0</h3>
+                            <p class="mb-0" id="stat-label-2">Stat 2</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card">
+                        <div class="card-body">
+                            <i class="fas fa-book text-warning" id="stat-icon-3"></i>
+                            <h3 id="stat-value-3">0</h3>
+                            <p class="mb-0" id="stat-label-3">Stat 3</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stats-card">
+                        <div class="card-body">
+                            <i class="fas fa-calendar-check text-info" id="stat-icon-4"></i>
+                            <h3 id="stat-value-4">0</h3>
+                            <p class="mb-0" id="stat-label-4">Stat 4</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="alert alert-info" id="dashboard-subtitle" style="display:none;"></div>
+        </div>
+
+        <div id="courses-section" style="display:none;">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2>📚 Courses Management</h2>
+                </div>
+                <div class="col-md-3 text-end">
+                    <button class="btn btn-primary" onclick="showAddCourseModal()">
+                        <i class="fas fa-plus me-2"></i>Add New Course
+                    </button>
+                </div>
+            </div>
+            <div id="courses-list" class="table-container"></div>
+        </div>
+
+        <div id="classes-section" style="display:none;">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2>🎓 Classes</h2>
+                </div>
+                <div class="col-md-3 text-end" id="add-class-btn">
+                    <button class="btn btn-primary" onclick="showAddClassModal()">
+                        <i class="fas fa-plus me-2"></i>Add New Class
+                    </button>
+                </div>
+            </div>
+            <div id="classes-list" class="table-container"></div>
+        </div>
+
+        <div id="attendance-section" style="display:none;">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2>📋 Attendance</h2>
+                </div>
+            </div>
+            <div id="attendance-list" class="table-container"></div>
+        </div>
+
+        <div id="users-section" style="display:none;">
+            <div class="row mb-4">
+                <div class="col">
+                    <h2>👥 Users Management</h2>
+                </div>
+                <div class="col-md-3 text-end">
+                    <button class="btn btn-primary" onclick="showAddUserModal()">
+                        <i class="fas fa-plus me-2"></i>Add New User
+                    </button>
+                </div>
+            </div>
+            <div id="users-list" class="table-container"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addCourseModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Course</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-course-form">
+                        <div class="mb-3">
+                            <label class="form-label">Course Name</label>
+                            <input type="text" class="form-control" name="course_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Course Code</label>
+                            <input type="text" class="form-control" name="course_code" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Duration (minutes)</label>
+                            <input type="number" min="0" class="form-control" name="duration_minutes" placeholder="e.g. 90">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Course</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addClassModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Class</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-class-form">
+                        <div class="mb-3">
+                            <label class="form-label">Class Name</label>
+                            <input type="text" class="form-control" name="class_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Course</label>
+                            <select class="form-control" id="class-course-select" name="course_id" required>
+                                <option value="">Select a course...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Teacher</label>
+                            <select class="form-control" id="class-teacher-select" name="teacher_id" required>
+                                <option value="">Select a teacher...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Schedule Day</label>
+                            <input type="text" class="form-control" name="schedule_day" placeholder="e.g. Monday">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Schedule Time</label>
+                            <input type="time" class="form-control" name="schedule_time">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Room Number</label>
+                            <input type="text" class="form-control" name="room_number">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add Class</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-user-form">
+                        <div class="mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" class="form-control" name="full_name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input type="password" class="form-control" name="password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Role</label>
+                            <select class="form-control" id="user-role-select" name="role" onchange="toggleUserFields()" required>
+                                <option value="">Select a role...</option>
+                                <option value="student">Student</option>
+                                <option value="teacher">Teacher</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <div class="mb-3" id="student-id-field" style="display:none;">
+                            <label class="form-label">Student ID</label>
+                            <input type="text" class="form-control" name="student_id">
+                        </div>
+                        <div class="mb-3" id="department-field" style="display:none;">
+                            <label class="form-label">Department</label>
+                            <input type="text" class="form-control" name="department">
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add User</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="markAttendanceModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Mark Attendance</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="mark-attendance-class-info" class="mb-3"></div>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="attendance-form-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Name</th>
+                                    <th>Arrival Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary" onclick="submitAttendanceForm()">Save Attendance</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="viewAttendanceModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Class Attendance History</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="view-attendance-class-info" class="mb-3"></div>
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="attendance-history-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                    <th>Time</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentUser = null;
+        let selectedClassForAttendance = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            const user = localStorage.getItem('user');
+            if (!token || !user) {
+                window.location.href = '/';
+                return;
+            }
+            currentUser = JSON.parse(user);
+            document.getElementById('user-name').textContent = currentUser.full_name || currentUser.fullName || 'User';
+            document.getElementById('user-role').textContent = (currentUser.role || '').toUpperCase();
+            configureNavigation();
+            loadDashboard();
+        });
+
+        function configureNavigation() {
+            const coursesLink = document.getElementById('courses-link');
+            const addClassBtn = document.getElementById('add-class-btn');
+            const attendanceLink = document.getElementById('attendance-link');
+            const usersLink = document.getElementById('users-link');
+            if (currentUser.role === 'admin') {
+                coursesLink.style.display = 'block';
+                addClassBtn.style.display = 'block';
+                attendanceLink.style.display = 'none';
+                usersLink.style.display = 'block';
+            } else if (currentUser.role === 'teacher') {
+                coursesLink.style.display = 'none';
+                addClassBtn.style.display = 'none';
+                attendanceLink.style.display = 'block';
+                usersLink.style.display = 'none';
+                attendanceLink.textContent = 'Attendance';
+                document.getElementById('classes-link').querySelector('i').className = 'fas fa-chalkboard-teacher me-2';
+            } else {
+                coursesLink.style.display = 'none';
+                addClassBtn.style.display = 'none';
+                attendanceLink.style.display = 'block';
+                usersLink.style.display = 'none';
+                document.getElementById('classes-link').querySelector('i').className = 'fas fa-book-reader me-2';
+                attendanceLink.textContent = 'My Attendance';
+            }
+        }
+
+        function showSection(section, element) {
+            document.querySelectorAll('[id$="-section"]').forEach(el => el.style.display = 'none');
+            document.getElementById(section + '-section').style.display = 'block';
+            document.querySelectorAll('.sidebar .nav-link').forEach(link => link.classList.remove('active'));
+            if (element) element.classList.add('active');
+            switch (section) {
+                case 'dashboard': loadDashboard(); break;
+                case 'courses': loadCourses(); break;
+                case 'classes': loadClasses(); break;
+                case 'attendance': loadAttendance(); break;
+                case 'users': loadUsers(); break;
+            }
+        }
+
+        async function loadDashboard() {
+            const subtitle = document.getElementById('dashboard-subtitle');
+            subtitle.style.display = 'none';
+            try {
+                let response;
+                if (currentUser.role === 'admin') {
+                    response = await fetch('/api/admin/dashboard', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                } else if (currentUser.role === 'teacher') {
+                    response = await fetch('/api/teacher/dashboard', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                } else {
+                    response = await fetch('/api/student/dashboard', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                }
+                if (!response.ok) throw new Error('Failed to load dashboard');
+                const data = await response.json();
+                if (currentUser.role === 'admin') {
+                    setStatCard(1, 'fas fa-users text-primary', data.stats.totalUsers, 'Total Users');
+                    setStatCard(2, 'fas fa-chalkboard-teacher text-success', data.stats.totalTeachers, 'Total Teachers');
+                    setStatCard(3, 'fas fa-book text-warning', data.stats.totalCourses, 'Total Courses');
+                    setStatCard(4, 'fas fa-calendar-check text-info', data.stats.totalClasses, 'Total Classes');
+                } else if (currentUser.role === 'teacher') {
+                    setStatCard(1, 'fas fa-chalkboard-teacher text-primary', data.totalClasses, 'My Classes');
+                    setStatCard(2, 'fas fa-calendar-day text-success', data.todayAttendanceCount, 'Today Attendance');
+                    setStatCard(3, 'fas fa-user-graduate text-warning', data.totalStudents, 'Assigned Students');
+                    setStatCard(4, 'fas fa-clock text-info', data.classes.length, 'Scheduled Sessions');
+                    subtitle.textContent = `Welcome ${data.teacher.name}. You teach ${data.classes.length} classes with ${data.totalStudents} assigned students.`;
+                    subtitle.style.display = 'block';
+                } else {
+                    setStatCard(1, 'fas fa-book-open text-primary', data.enrolledClasses.length, 'Enrolled Classes');
+                    setStatCard(2, 'fas fa-check-circle text-success', data.attendanceSummary.present, 'Present');
+                    setStatCard(3, 'fas fa-times-circle text-danger', data.attendanceSummary.absent, 'Absent');
+                    setStatCard(4, 'fas fa-hourglass-half text-warning', data.attendanceSummary.late, 'Late');
+                    subtitle.textContent = `Attendance Rate: ${data.attendanceSummary.percentage}% across ${data.attendanceSummary.totalClasses} records.`;
+                    subtitle.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        function setStatCard(index, iconClass, value, label) {
+            document.getElementById(`stat-icon-${index}`).className = iconClass;
+            document.getElementById(`stat-value-${index}`).textContent = value ?? 0;
+            document.getElementById(`stat-label-${index}`).textContent = label;
+        }
+
+        async function loadCourses() {
+            const container = document.getElementById('courses-list');
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin me-2"></i>Loading courses...</div>';
+            try {
+                const response = await fetch('/api/admin/courses', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                if (!response.ok) throw new Error('Failed to load courses');
+                const courses = await response.json();
+                if (courses.length === 0) {
+                    container.innerHTML = '<p class="text-muted">No courses yet.</p>';
+                    return;
+                }
+                let html = '<div class="table-responsive"><table class="table table-hover"><thead class="table-light"><tr><th>Course Name</th><th>Code</th><th>Duration</th><th>Description</th><th>Created By</th></tr></thead><tbody>';
+                courses.forEach(course => {
+                    html += `<tr><td><strong>${course.course_name}</strong></td><td>${course.course_code}</td><td>${course.duration_minutes ? course.duration_minutes + ' min' : '-'}</td><td>${course.description || '-'}</td><td>${course.admin_name || 'Admin'}</td></tr>`;
+                });
+                html += '</tbody></table></div>';
+                container.innerHTML = html;
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<p class="text-danger">Error loading courses.</p>';
+            }
+        }
+
+        async function loadClasses() {
+            const container = document.getElementById('classes-list');
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin me-2"></i>Loading classes...</div>';
+            try {
+                let response;
+                if (currentUser.role === 'admin') {
+                    response = await fetch('/api/admin/classes', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                } else if (currentUser.role === 'teacher') {
+                    response = await fetch('/api/teacher/classes', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                } else {
+                    response = await fetch('/api/student/classes', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                }
+                if (!response.ok) throw new Error('Failed to load classes');
+                const classes = await response.json();
+                if (classes.length === 0) {
+                    container.innerHTML = '<p class="text-muted">No classes available.</p>';
+                    return;
+                }
+                let html = '<div class="table-responsive"><table class="table table-hover"><thead class="table-light"><tr><th>Class</th><th>Course</th><th>Teacher</th><th>Schedule</th><th>Room</th><th>Students</th><th>Actions</th></tr></thead><tbody>';
+                classes.forEach(cls => {
+                    const schedule = cls.schedule_day && cls.schedule_time ? `${cls.schedule_day} ${cls.schedule_time}` : '-';
+                    const teacher = cls.teacher_name || '-';
+                    const studentCount = cls.student_count != null ? cls.student_count : '-';
+                    html += `<tr><td><strong>${cls.class_name}</strong></td><td>${cls.course_name} (${cls.course_code})</td><td>${teacher}</td><td>${schedule}</td><td>${cls.room_number || '-'}</td><td>${studentCount}</td><td>`;
+                    if (currentUser.role === 'teacher') {
+                        html += `<button class="btn btn-sm btn-success me-1" onclick="openMarkAttendanceModal(${cls.id}, '${encodeURIComponent(cls.class_name)}', '${encodeURIComponent(schedule)}')">Mark</button>`;
+                        html += `<button class="btn btn-sm btn-secondary" onclick="viewClassAttendance(${cls.id}, '${encodeURIComponent(cls.class_name)}')">History</button>`;
+                    } else {
+                        html += '-';
+                    }
+                    html += '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+                container.innerHTML = html;
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<p class="text-danger">Error loading classes.</p>';
+            }
+        }
+
+        async function loadAttendance() {
+            const container = document.getElementById('attendance-list');
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin me-2"></i>Loading attendance...</div>';
+            try {
+                if (currentUser.role === 'teacher') {
+                    container.innerHTML = '<p class="text-muted">Open a class from the Classes screen to mark attendance or view history.</p>';
+                    return;
+                }
+                if (currentUser.role === 'student') {
+                    const response = await fetch('/api/student/attendance', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                    if (!response.ok) throw new Error('Failed to load attendance');
+                    const records = await response.json();
+                    if (records.length === 0) {
+                        container.innerHTML = '<p class="text-muted">No attendance records found.</p>';
+                        return;
+                    }
+                    let html = '<div class="table-responsive"><table class="table table-hover"><thead class="table-light"><tr><th>Date</th><th>Class</th><th>Course</th><th>Status</th><th>Arrival Time</th></tr></thead><tbody>';
+                    records.forEach(record => {
+                        const statusType = record.status === 'present' ? 'success' : record.status === 'absent' ? 'danger' : 'warning';
+                        html += `<tr><td>${record.date || '-'}</td><td>${record.class_name || '-'}</td><td>${record.course_name || '-'}</td><td><span class="badge bg-${statusType}">${(record.status || '-').toUpperCase()}</span></td><td>${record.time || '-'}</td></tr>`;
+                    });
+                    html += '</tbody></table></div>';
+                    container.innerHTML = html;
+                    return;
+                }
+                container.innerHTML = '<p class="text-muted">Attendance management is available for teachers and students.</p>';
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<p class="text-danger">Error loading attendance.</p>';
+            }
+        }
+
+        async function loadUsers() {
+            const container = document.getElementById('users-list');
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin me-2"></i>Loading users...</div>';
+            try {
+                const response = await fetch('/api/admin/users', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                if (!response.ok) throw new Error('Failed to load users');
+                const users = await response.json();
+                if (users.length === 0) {
+                    container.innerHTML = '<p class="text-muted">No users found.</p>';
+                    return;
+                }
+                let html = '<div class="table-responsive"><table class="table table-hover"><thead class="table-light"><tr><th>Name</th><th>Email</th><th>Role</th><th>ID / Department</th></tr></thead><tbody>';
+                users.forEach(user => {
+                    const extra = user.student_id ? `Student ID: ${user.student_id}` : user.department ? `Dept: ${user.department}` : '-';
+                    const roleClass = user.role === 'admin' ? 'danger' : user.role === 'teacher' ? 'info' : 'success';
+                    html += `<tr><td><strong>${user.full_name}</strong></td><td>${user.email}</td><td><span class="badge bg-${roleClass}">${user.role.toUpperCase()}</span></td><td>${extra}</td></tr>`;
+                });
+                html += '</tbody></table></div>';
+                container.innerHTML = html;
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<p class="text-danger">Error loading users.</p>';
+            }
+        }
+
+        function showAddCourseModal() {
+            new bootstrap.Modal(document.getElementById('addCourseModal')).show();
+        }
+        function showAddClassModal() {
+            loadCoursesForSelect();
+            loadTeachersForSelect();
+            new bootstrap.Modal(document.getElementById('addClassModal')).show();
+        }
+        function showAddUserModal() {
+            new bootstrap.Modal(document.getElementById('addUserModal')).show();
+        }
+        function toggleUserFields() {
+            const role = document.getElementById('user-role-select').value;
+            document.getElementById('student-id-field').style.display = role === 'student' ? 'block' : 'none';
+            document.getElementById('department-field').style.display = role === 'teacher' ? 'block' : 'none';
+        }
+
+        async function loadCoursesForSelect() {
+            try {
+                const response = await fetch('/api/admin/courses', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                if (!response.ok) return;
+                const courses = await response.json();
+                const select = document.getElementById('class-course-select');
+                select.innerHTML = '<option value="">Select a course...</option>';
+                courses.forEach(course => {
+                    select.innerHTML += `<option value="${course.id}">${course.course_name} (${course.course_code})</option>`;
+                });
+            } catch (error) {
+                console.error('Error loading courses:', error);
+            }
+        }
+
+        async function loadTeachersForSelect() {
+            try {
+                const response = await fetch('/api/admin/teachers', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                if (!response.ok) return;
+                const teachers = await response.json();
+                const select = document.getElementById('class-teacher-select');
+                select.innerHTML = '<option value="">Select a teacher...</option>';
+                teachers.forEach(teacher => {
+                    select.innerHTML += `<option value="${teacher.id}">${teacher.full_name}</option>`;
+                });
+            } catch (error) {
+                console.error('Error loading teachers:', error);
+            }
+        }
+
+        document.getElementById('add-course-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const courseData = Object.fromEntries(formData);
+            try {
+                const response = await fetch('/api/admin/courses', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify(courseData)
+                });
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert('❌ Error: ' + (error.error || 'Failed to add course'));
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById('addCourseModal')).hide();
+                e.target.reset();
+                loadCourses();
+                loadDashboard();
+                alert('✅ Course added successfully!');
+            } catch (error) {
+                console.error(error);
+                alert('❌ Network error. Please try again.');
+            }
+        });
+
+        document.getElementById('add-class-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const classData = Object.fromEntries(formData);
+            try {
+                const response = await fetch('/api/admin/classes', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify(classData)
+                });
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert('❌ Error: ' + (error.error || 'Failed to add class'));
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById('addClassModal')).hide();
+                e.target.reset();
+                loadClasses();
+                loadDashboard();
+                alert('✅ Class added successfully!');
+            } catch (error) {
+                console.error(error);
+                alert('❌ Network error. Please try again.');
+            }
+        });
+
+        document.getElementById('add-user-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const userData = Object.fromEntries(formData);
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify(userData)
+                });
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert('❌ Error: ' + (error.error || 'Failed to add user'));
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+                e.target.reset();
+                loadUsers();
+                loadDashboard();
+                alert('✅ User added successfully!');
+            } catch (error) {
+                console.error(error);
+                alert('❌ Network error. Please try again.');
+            }
+        });
+
+        async function openMarkAttendanceModal(classId, classNameEncoded, scheduleEncoded) {
+            const className = decodeURIComponent(classNameEncoded);
+            const schedule = decodeURIComponent(scheduleEncoded);
+            selectedClassForAttendance = classId;
+            document.getElementById('mark-attendance-class-info').textContent = `${className} — ${schedule}`;
+            const tbody = document.querySelector('#attendance-form-table tbody');
+            tbody.innerHTML = '<tr><td colspan="4" class="loading"><i class="fas fa-spinner fa-spin me-2"></i>Loading students...</td></tr>';
+            try {
+                const response = await fetch(`/api/teacher/class/${classId}/students`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                if (!response.ok) throw new Error('Failed to load students');
+                const students = await response.json();
+                if (students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-muted">No students enrolled in this class.</td></tr>';
+                } else {
+                    const now = new Date();
+                    const timeNow = now.toTimeString().split(' ')[0].substring(0,5);
+                    tbody.innerHTML = students.map(student => `
+                        <tr>
+                            <td>${student.student_id}</td>
+                            <td>${student.full_name}</td>
+                            <td><input type="time" class="form-control" value="${timeNow}" data-student-id="${student.id}"></td>
+                            <td>
+                                <select class="form-select" data-student-id="${student.id}">
+                                    <option value="present">Present</option>
+                                    <option value="absent">Absent</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+                new bootstrap.Modal(document.getElementById('markAttendanceModal')).show();
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = '<tr><td colspan="4" class="text-danger">Failed to load students.</td></tr>';
+            }
+        }
+
+        async function submitAttendanceForm() {
+            const rows = [...document.querySelectorAll('#attendance-form-table tbody tr')];
+            const attendance = rows.map(row => {
+                const studentId = row.querySelector('input[type="time"]').dataset.studentId;
+                const time = row.querySelector('input[type="time"]').value;
+                const status = row.querySelector('select').value;
+                return { studentId, status, arrivalTime: time };
+            });
+            try {
+                const response = await fetch('/api/teacher/mark-attendance', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ classId: selectedClassForAttendance, attendance })
+                });
+                if (!response.ok) {
+                    const error = await response.json();
+                    alert('❌ Error: ' + (error.error || 'Failed to save attendance'));
+                    return;
+                }
+                bootstrap.Modal.getInstance(document.getElementById('markAttendanceModal')).hide();
+                loadDashboard();
+                alert('✅ Attendance saved successfully!');
+            } catch (error) {
+                console.error(error);
+                alert('❌ Network error. Please try again.');
+            }
+        }
+
+        async function viewClassAttendance(classId, classNameEncoded) {
+            const className = decodeURIComponent(classNameEncoded);
+            document.getElementById('view-attendance-class-info').textContent = className;
+            const tbody = document.querySelector('#attendance-history-table tbody');
+            tbody.innerHTML = '<tr><td colspan="4" class="loading"><i class="fas fa-spinner fa-spin me-2"></i>Loading records...</td></tr>';
+            try {
+                const response = await fetch(`/api/teacher/class/${classId}/attendance`, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                if (!response.ok) throw new Error('Failed to load attendance history');
+                const records = await response.json();
+                if (records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-muted">No attendance records found for this class.</td></tr>';
+                } else {
+                    tbody.innerHTML = records.map(record => `
+                        <tr>
+                            <td>${record.date || '-'}</td>
+                            <td>${record.full_name || record.student_id || '-'}</td>
+                            <td><span class="badge bg-${record.status === 'present' ? 'success' : record.status === 'absent' ? 'danger' : 'warning'}">${record.status.toUpperCase()}</span></td>
+                            <td>${record.time || '-'}</td>
+                        </tr>
+                    `).join('');
+                }
+                new bootstrap.Modal(document.getElementById('viewAttendanceModal')).show();
+            } catch (error) {
+                console.error(error);
+                tbody.innerHTML = '<tr><td colspan="4" class="text-danger">Failed to load attendance history.</td></tr>';
+            }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/';
+            }
+        }
+    </script>
+</body>
+</html>
